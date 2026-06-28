@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="hi" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#1565C0">
+  <meta name="description" content="हिंदी PDF कन्वर्टर - टेक्स्ट और इमेज से PDF बनाएं">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="PDF बनाएं">
+  <title>PDF बनाएं</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+
+  <!-- Google Fonts: Noto Sans Devanagari for Hindi -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- jsPDF CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- FileSaver.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+  <!-- SortableJS for drag-and-drop -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ===== HOME SCREEN ===== -->
+  <div id="screen-home" class="screen active">
+    <div class="home-container">
+      <div class="home-header">
+        <div class="home-icon">📄</div>
+        <h1 class="home-title">PDF बनाएं</h1>
+        <p class="home-subtitle">आसान और तेज़</p>
+      </div>
+      <div class="home-buttons">
+        <button class="home-btn" id="btn-text-pdf" onclick="App.showScreen('text')">
+          <span class="home-btn-icon">✏️</span>
+          <span class="home-btn-label">टेक्स्ट से PDF</span>
+          <span class="home-btn-sub">लिखें और PDF बनाएं</span>
+        </button>
+        <button class="home-btn" id="btn-image-pdf" onclick="App.showScreen('image')">
+          <span class="home-btn-icon">🖼️</span>
+          <span class="home-btn-label">इमेज से PDF</span>
+          <span class="home-btn-sub">फोटो से PDF बनाएं</span>
+        </button>
+        <button class="home-btn home-btn-secondary" id="btn-history" onclick="App.showScreen('history')">
+          <span class="home-btn-icon">🕒</span>
+          <span class="home-btn-label">इतिहास</span>
+          <span class="home-btn-sub">पिछले PDF देखें</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TEXT TO PDF SCREEN ===== -->
+  <div id="screen-text" class="screen">
+    <div class="screen-header">
+      <button class="back-btn" onclick="App.showScreen('home')">←</button>
+      <h2>टेक्स्ट से PDF</h2>
+    </div>
+    <div class="screen-body">
+      <div class="char-counter-bar">
+        <span id="char-count">0</span> अक्षर
+        <span class="char-sep">|</span>
+        <span id="word-count">0</span> शब्द
+      </div>
+      <textarea
+        id="text-input"
+        class="text-area"
+        placeholder="यहाँ अपना हिंदी या अंग्रेज़ी टेक्स्ट लिखें..."
+        oninput="TextPDF.updateCounter()"
+        autofocus
+      ></textarea>
+    </div>
+    <div class="screen-footer">
+      <div class="btn-row">
+        <button class="action-btn primary" onclick="TextPDF.generatePDF()">
+          <span>📄</span> PDF बनाएं
+        </button>
+        <button class="action-btn outline" onclick="TextPDF.printPDF()">
+          <span>🖨️</span> प्रिंट करें
+        </button>
+      </div>
+      <div class="btn-row">
+        <button class="action-btn outline" onclick="TextPDF.downloadPDF()">
+          <span>⬇️</span> डाउनलोड करें
+        </button>
+        <button class="action-btn outline" onclick="TextPDF.saveToHistory()">
+          <span>💾</span> इतिहास में सहेजें
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== IMAGE TO PDF SCREEN ===== -->
+  <div id="screen-image" class="screen">
+    <div class="screen-header">
+      <button class="back-btn" onclick="App.showScreen('home')">←</button>
+      <h2>इमेज से PDF</h2>
+    </div>
+    <div class="screen-body">
+      <!-- Image Source Buttons -->
+      <div class="image-source-bar">
+        <button class="source-btn" onclick="ImagePDF.openCamera()">
+          <span>📷</span> कैमरा
+        </button>
+        <button class="source-btn" onclick="ImagePDF.openGallery()">
+          <span>🖼️</span> गैलरी
+        </button>
+        <button class="source-btn" onclick="ImagePDF.openMultiple()">
+          <span>📂</span> एकाधिक
+        </button>
+      </div>
+
+      <!-- Hidden file inputs -->
+      <input type="file" id="camera-input" accept="image/*" capture="environment" style="display:none" onchange="ImagePDF.handleFiles(this.files)">
+      <input type="file" id="gallery-input" accept="image/*" style="display:none" onchange="ImagePDF.handleFiles(this.files)">
+      <input type="file" id="multi-input" accept="image/*" multiple style="display:none" onchange="ImagePDF.handleFiles(this.files)">
+
+      <!-- Image Preview Grid -->
+      <div id="image-preview-area" class="image-preview-area">
+        <div class="empty-state" id="empty-image-state">
+          <div class="empty-icon">📷</div>
+          <p>इमेज चुनें या कैमरा खोलें</p>
+        </div>
+        <div id="image-grid" class="image-grid" style="display:none"></div>
+      </div>
+
+      <!-- Image count -->
+      <div class="image-count-bar" id="image-count-bar" style="display:none">
+        <span id="img-count-text">0 इमेज चुनी गई</span>
+        <button class="clear-all-btn" onclick="ImagePDF.clearAll()">सब हटाएं ✕</button>
+      </div>
+    </div>
+    <div class="screen-footer">
+      <div class="btn-row">
+        <button class="action-btn primary" onclick="ImagePDF.generatePDF()">
+          <span>📄</span> PDF बनाएं
+        </button>
+        <button class="action-btn outline" onclick="ImagePDF.printPDF()">
+          <span>🖨️</span> प्रिंट करें
+        </button>
+      </div>
+      <div class="btn-row">
+        <button class="action-btn outline" onclick="ImagePDF.downloadPDF()">
+          <span>⬇️</span> डाउनलोड करें
+        </button>
+        <button class="action-btn outline" onclick="ImagePDF.saveToHistory()">
+          <span>💾</span> इतिहास में सहेजें
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== HISTORY SCREEN ===== -->
+  <div id="screen-history" class="screen">
+    <div class="screen-header">
+      <button class="back-btn" onclick="App.showScreen('home')">←</button>
+      <h2>इतिहास</h2>
+      <button class="header-action-btn" onclick="History.clearAll()">सब हटाएं</button>
+    </div>
+    <div class="screen-body">
+      <div id="history-empty" class="empty-state">
+        <div class="empty-icon">🕒</div>
+        <p>कोई PDF नहीं बनाई गई है</p>
+        <button class="action-btn primary" onclick="App.showScreen('home')" style="margin-top:16px;width:auto;padding:12px 24px">PDF बनाएं</button>
+      </div>
+      <div id="history-list" class="history-list"></div>
+    </div>
+  </div>
+
+  <!-- ===== IMAGE ZOOM MODAL ===== -->
+  <div id="zoom-modal" class="modal" onclick="App.closeZoom()">
+    <div class="modal-inner" onclick="event.stopPropagation()">
+      <button class="modal-close" onclick="App.closeZoom()">✕</button>
+      <img id="zoom-img" src="" alt="Preview">
+    </div>
+  </div>
+
+  <!-- ===== TOAST ===== -->
+  <div id="toast" class="toast"></div>
+
+  <!-- ===== LOADING OVERLAY ===== -->
+  <div id="loading" class="loading-overlay" style="display:none">
+    <div class="loading-spinner"></div>
+    <p class="loading-text">PDF बन रही है...</p>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
