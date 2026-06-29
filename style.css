@@ -266,6 +266,22 @@ html, body {
   margin-top: 4px;
 }
 
+.home-dedication {
+  font-size: 12px;
+  font-weight: 400;
+  color: rgba(255,255,255,0.75);
+  margin-top: 10px;
+  line-height: 1.5;
+  letter-spacing: 0.3px;
+}
+
+.home-dedication strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(255,255,255,0.95);
+  letter-spacing: 0.5px;
+}
+
 .home-buttons {
   display: flex;
   flex-direction: column;
